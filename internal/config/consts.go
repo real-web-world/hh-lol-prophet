@@ -16,6 +16,11 @@ const (
 	DefaultConfFile = "config.json"
 	ClientDataFile  = "prophet.data"
 
+	// APITokenFile 保存本地敏感接口的访问令牌（工作目录下），供本地脚本读取。
+	APITokenFile = "api_token"
+	// APITokenEnv 可用固定令牌覆盖随机生成的访问令牌。
+	APITokenEnv = "PROPHET_API_TOKEN"
+
 	RemoteConfAPI = "https://lol.buffge.com/api/v1/getAppConf"
 )
 

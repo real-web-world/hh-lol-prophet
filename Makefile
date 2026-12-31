@@ -7,12 +7,14 @@ LDFLAGS=-s -w \
 	-X github.com/real-web-world/hh-lol-prophet.Commit=$(GIT_COMMIT) \
 	-X github.com/real-web-world/hh-lol-prophet.BuildTime=$(BUILD_TIME) \
 	-X github.com/real-web-world/hh-lol-prophet.BuildUser=$(BUILD_USER)
+# Windows 编译为 GUI 子系统（无控制台黑框）；输出由 platform.SetupConsole 接管。
+WINDOWS_LDFLAGS=$(LDFLAGS) -H=windowsgui
 
 default: build
 
 build:
 	@mkdir -p bin
-	@CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "$(LDFLAGS)" \
+	@CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "$(WINDOWS_LDFLAGS)" \
 		-o bin/hh-lol-prophet.exe ./cmd/hh-lol-prophet
 
 build-linux:

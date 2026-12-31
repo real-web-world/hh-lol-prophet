@@ -18,6 +18,7 @@
 logs/
 .env
 .env.local
+api_token
 .idea/
 #docs
 .vscode

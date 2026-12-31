@@ -22,6 +22,13 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 	}
 }
 
+const (
+	// teamPollAttempts/teamPollInterval 控制选人阶段等待队伍成员全部就绪的轮询：
+	// 首次立即查询（多数情况房间成员已齐），之后每 500ms 重试，最长约 2.5s。
+	teamPollAttempts = 6
+	teamPollInterval = 500 * time.Millisecond
+)
+
 func (p *Prophet) championSelectStart(ctx context.Context) {
 	cfg := p.ClientConf()
 	scoreCfg := p.ScoreConf()
@@ -33,8 +40,8 @@ func (p *Prophet) championSelectStart(ctx context.Context) {
 		conversationID string
 		summonerIDList []int64
 	)
-	for range 3 {
-		if !sleepCtx(ctx, time.Second) {
+	for i := range teamPollAttempts {
+		if i > 0 && !sleepCtx(ctx, teamPollInterval) {
 			return
 		}
 		id, ids, err := p.getTeamUsers(ctx)

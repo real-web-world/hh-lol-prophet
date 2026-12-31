@@ -15,6 +15,9 @@ qq 群: 102158075
 
 ## 特性
 - Windows x64 桌面 GUI（WebView2）：自动检测系统 WebView2 运行时，缺失时下载官方 Evergreen Bootstrapper 静默安装，随后在原生窗口打开初始化网址；仅支持 Windows amd64，其它平台或启动失败时自动降级为默认浏览器
+- Windows 构建为 GUI 子系统（`-H=windowsgui`），双击运行不弹出控制台黑框；从命令行启动时自动附加父控制台保留输出，双击启动时日志写入 `%AppData%\hh-lol-prophet\app.log`，致命错误弹窗提示
+- 启动体验：先绑定本地端口再打开窗口/浏览器，保证首屏接口已就绪且端口被占用时直接弹窗说明；单实例运行，重复双击会直接把已有窗口置前；开启 Per-Monitor V2 DPI 感知，高分屏下页面不再发虚
+- 日志按 4MiB 自动轮转（`app.log` / `app.log.1`），长期运行不无限增长；退出后空闲时降低 LCU 轮询频率以减少后台唤醒
 - 自动更新（原子替换 + 回滚）
 - 自动接受对局
 - 自动 Ban / Pick
@@ -25,6 +28,16 @@ qq 群: 102158075
 
 `http://127.0.0.1:4396/v1/lcu/proxy/{path...}` 为 LCU 反向代理，可调用 LCU 接口。
 默认只监听本机，且仅允许来自 `*.buffge.com` 与 `localhost` 的跨域请求。
+
+敏感接口（`/v1/lcu/proxy/*`、`/api/v1/lcu/auth`、`/api/v1/client/conf/update`）在请求不带白名单 `Origin` 时还需携带访问令牌（本地脚本调用）：
+
+- 令牌在每次启动时随机生成并写入工作目录下的 `api_token` 文件（可用 `PROPHET_API_TOKEN` 环境变量指定固定令牌，此时不写文件）；
+- 通过请求头 `X-Prophet-Token: <token>` 或查询参数 `?token=<token>` 携带；
+- 浏览器（WebView2/白名单站点）请求自带白名单 `Origin`，无需令牌。
+
+## 日志
+
+`config/config.json` 的 `log.level` 支持 `debug` / `info` / `warn` / `error`，留空按运行模式取默认值（`prod`=info，`debug`=debug）。
 
 ## GUI 配置
 
@@ -40,14 +53,20 @@ qq 群: 102158075
     "debug": false,
     "enableGUI": true,
     "bootstrapperURL": "",
-    "installTimeoutSec": 300
+    "installTimeoutSec": 300,
+    "browserArguments": ""
   }
 }
 ```
 
 - `enableGUI: false` 时 Windows 也改走默认浏览器；`bootstrapperURL` 留空使用微软官方引导程序直链。GUI 仅支持 Windows amd64（x64），不支持 Windows ARM / 32 位。
+- `browserArguments` 留空时使用内置 Chromium 参数：禁用后台定时器/渲染进程节流与窗口遮挡计算以保证最小化后 WebSocket 长连接持续运行，允许 HTTPS 页面访问 `http://127.0.0.1` 与 `ws://127.0.0.1`（混合内容与私有网络访问）。后端 CORS 同时对白名单来源的 PNA 预检返回 `Access-Control-Allow-Private-Network: true`。
+- 因 WebView2 会忽略以管理员权限运行的宿主进程通过环境变量设置的浏览器标志，GUI 模式请勿以管理员身份启动。
 - 用户配置 `prophet.data` 中的 `shouldAutoOpenBrowser` 控制是否自动打开界面（默认 `true`）。
 - 关闭窗口即退出程序；按 `Ctrl+C` 或收到 `SIGTERM` 时同步关闭窗口与服务。
+- 程序为单实例运行：重复启动不会报错，而是将已存在的窗口恢复并置前（若尚未开窗则弹窗提示程序已在运行）。
+- 启动时即完成端口绑定，若端口被其它程序占用会直接提示监听失败原因，不会先闪出空白窗口。
+- `make build` 生成的 `bin/hh-lol-prophet.exe` 为 Windows GUI 子系统（无控制台窗口）；`-v` 版本信息、`-u` 更新模式在命令行下输出到附加的父控制台，双击场景以弹窗提示结果/错误。
 
 ## 项目结构（分层解耦）
 

@@ -3,11 +3,7 @@ package app
 
 import (
 	"context"
-	"errors"
 	"log/slog"
-	"net/http"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/real-web-world/hh-lol-prophet/internal/config"
@@ -15,6 +11,10 @@ import (
 	"github.com/real-web-world/hh-lol-prophet/internal/server"
 	"github.com/real-web-world/hh-lol-prophet/internal/update"
 )
+
+// updateCheckDelay 启动后延迟检查更新：避免与首屏页面加载争抢带宽，
+// 也避免程序刚打开就因自动更新重启窗口。
+const updateCheckDelay = 5 * time.Second
 
 // App 应用实例。
 type App struct {
@@ -33,17 +33,14 @@ func New(cfg config.Config, srv *server.Server, p *prophet.Prophet, updater *upd
 // Config 返回应用配置。
 func (a *App) Config() config.Config { return a.cfg }
 
-// Run 启动服务与后台监控，直到收到退出信号或 ctx 取消。
+// Run 启动服务与后台监控，直到 ctx 取消（退出信号由入口统一监听并取消 ctx）。
 func (a *App) Run(ctx context.Context) error {
-	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	serverErr := make(chan error, 1)
 	go func() {
-		if err := a.srv.HTTPServer().ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := a.srv.Serve(); err != nil {
 			serverErr <- err
 			cancel()
 			return
@@ -58,6 +55,11 @@ func (a *App) Run(ctx context.Context) error {
 
 	if a.updater != nil {
 		go func() {
+			select {
+			case <-runCtx.Done():
+				return
+			case <-time.After(updateCheckDelay):
+			}
 			applied, err := a.updater.CheckAndApply(runCtx)
 			if err != nil {
 				a.l.Debug("检查更新失败", slog.Any("err", err))
@@ -71,7 +73,7 @@ func (a *App) Run(ctx context.Context) error {
 	}
 
 	a.l.Info("应用已启动",
-		slog.String("addr", a.cfg.App.HttpServer.Addr),
+		slog.String("addr", a.srv.Addr()),
 		slog.String("mode", string(a.cfg.App.Mode)))
 
 	select {

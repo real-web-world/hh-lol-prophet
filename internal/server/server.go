@@ -2,15 +2,18 @@
 package server
 
 import (
-	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"time"
 
 	appProj "github.com/real-web-world/hh-lol-prophet"
 	"github.com/real-web-world/hh-lol-prophet/internal/config"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"github.com/real-web-world/hh-lol-prophet/internal/lcu/model"
 	"github.com/real-web-world/hh-lol-prophet/internal/score"
 )
@@ -20,12 +23,14 @@ type Server struct {
 	cfg        config.Config
 	backend    Backend
 	l          *slog.Logger
+	apiToken   string
 	httpServer *http.Server
+	ln         net.Listener
 }
 
 // New 创建 HTTP server 实例（尚未监听）。
 func New(cfg config.Config, backend Backend, l *slog.Logger) *Server {
-	s := &Server{cfg: cfg, backend: backend, l: l}
+	s := &Server{cfg: cfg, backend: backend, l: l, apiToken: resolveAPIToken()}
 	mux := http.NewServeMux()
 	s.registerRoutes(mux)
 	s.httpServer = &http.Server{
@@ -44,10 +49,10 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/version", s.showVersion)
 	mux.HandleFunc("/api/v1/app/info", s.getAppInfo)
 	mux.HandleFunc("/api/v1/client/conf", s.getClientConf)
-	mux.HandleFunc("/api/v1/client/conf/update", s.updateClientConf)
+	mux.HandleFunc("/api/v1/client/conf/update", s.sensitive(s.updateClientConf))
 	mux.HandleFunc("/api/v1/horse/query", s.activeOnly(s.queryHorse))
-	mux.HandleFunc("/api/v1/lcu/auth", s.activeOnly(s.getLcuAuth))
-	mux.HandleFunc("/v1/lcu/proxy/{path...}", s.activeOnly(s.lcuProxy))
+	mux.HandleFunc("/api/v1/lcu/auth", s.sensitive(s.activeOnly(s.getLcuAuth)))
+	mux.HandleFunc("/v1/lcu/proxy/{path...}", s.sensitive(s.activeOnly(s.lcuProxy)))
 	if s.cfg.IsDebug() {
 		mux.HandleFunc("/test", func(w http.ResponseWriter, r *http.Request) {
 			commonData(w, "dev")
@@ -57,6 +62,45 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 
 // HTTPServer 返回底层 http.Server。
 func (s *Server) HTTPServer() *http.Server { return s.httpServer }
+
+// Listen 绑定监听地址但不开始处理请求，尽早暴露端口占用等错误，
+// 并保证调用方在打开窗口/浏览器前本地接口已就绪，避免首屏白屏或请求失败。
+func (s *Server) Listen() error {
+	if s.ln != nil {
+		return nil
+	}
+	ln, err := net.Listen("tcp", s.httpServer.Addr)
+	if err != nil {
+		return fmt.Errorf("监听 %s 失败: %w", s.httpServer.Addr, err)
+	}
+	s.ln = ln
+	return nil
+}
+
+// Serve 在已绑定的监听上处理 HTTP 请求，直到服务关闭；未调用 Listen 时自动绑定。
+func (s *Server) Serve() error {
+	if s.ln == nil {
+		if err := s.Listen(); err != nil {
+			return err
+		}
+	}
+	err := s.httpServer.Serve(s.ln)
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
+}
+
+// Addr 返回实际监听地址；未监听时为配置地址。
+func (s *Server) Addr() string {
+	if s.ln != nil {
+		return s.ln.Addr().String()
+	}
+	return s.httpServer.Addr
+}
+
+// APIToken 返回本地敏感接口使用的访问令牌。
+func (s *Server) APIToken() string { return s.apiToken }
 
 func (s *Server) showVersion(w http.ResponseWriter, r *http.Request) {
 	commonData(w, map[string]any{

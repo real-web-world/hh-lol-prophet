@@ -15,23 +15,36 @@ import (
 const (
 	evtGameFlowChanged  = "/lol-gameflow/v1/gameflow-phase"
 	evtChampSelectEvent = "/lol-champ-select/v1/session"
+
+	// monitorIdleInterval 未发现 LOL 进程时的轮询间隔：降低空闲时的唤醒次数与 CPU 占用。
+	monitorIdleInterval = 3 * time.Second
+	// monitorRetryInterval 已发现 LOL 进程但尚未连上/连接断开后的重连间隔：保证尽快恢复事件监听。
+	monitorRetryInterval = time.Second
 )
 
 func (p *Prophet) monitor(ctx context.Context) {
+	timer := time.NewTimer(monitorIdleInterval)
+	timer.Stop()
+	defer timer.Stop()
 	for {
 		if ctx.Err() != nil {
 			return
 		}
+		wait := monitorRetryInterval
 		if !p.IsActive() {
-			if err := p.connectAndWatch(ctx); err != nil && !errors.Is(err, platform.ErrLolProcessNotFound) &&
-				!errors.Is(err, context.Canceled) {
-				p.l.Debug("LCU 监控重连", slog.Any("err", err))
+			if err := p.connectAndWatch(ctx); err != nil {
+				if errors.Is(err, platform.ErrLolProcessNotFound) {
+					wait = monitorIdleInterval
+				} else if !errors.Is(err, context.Canceled) {
+					p.l.Debug("LCU 监控重连", slog.Any("err", err))
+				}
 			}
 		}
+		timer.Reset(wait)
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(time.Second):
+		case <-timer.C:
 		}
 	}
 }
@@ -42,6 +55,8 @@ func (p *Prophet) connectAndWatch(ctx context.Context) error {
 		return err
 	}
 	client := lcu.NewClient(port, token)
+	// 断开后主动关闭空闲连接，避免反复重连堆积连接与后台读写协程。
+	defer client.HTTPClient().CloseIdleConnections()
 	summoner, err := client.GetSummonerProfile(ctx)
 	if err != nil {
 		return err

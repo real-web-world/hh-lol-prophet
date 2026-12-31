@@ -42,6 +42,8 @@ type WebViewConf struct {
 	// BootstrapperURL 留空时使用 gui 内置的官方 WebView2 引导程序地址。
 	BootstrapperURL   string `json:"bootstrapperURL"`
 	InstallTimeoutSec int    `json:"installTimeoutSec"`
+	// BrowserArguments 追加/覆盖 WebView2 Chromium 启动参数，留空使用 gui 内置默认值。
+	BrowserArguments string `json:"browserArguments"`
 }
 
 // LogConf 日志配置。

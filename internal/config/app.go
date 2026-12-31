@@ -4,7 +4,8 @@ package config
 func DefaultAppConfig() AppConfig {
 	return AppConfig{
 		Mode: ModeProd,
-		Log:  LogConf{Level: "info"},
+		// 留空时按运行模式取默认级别（prod=info，debug=debug）；可显式配置 debug/info/warn/error。
+		Log: LogConf{},
 		HttpServer: HttpServerConf{
 			Addr: "127.0.0.1:4396", // 默认只监听本机，避免 LCU 代理暴露到局域网
 		},

@@ -97,6 +97,13 @@ func Launch(ctx context.Context, opts Options) error {
 		return err
 	}
 
+	// 必须在创建 WebView2 环境前注入 Chromium 参数，浏览器进程启动时读取环境变量。
+	restore, err := applyBrowserArguments(opts.BrowserArguments)
+	if err != nil {
+		return fmt.Errorf("设置 WebView2 浏览器参数失败: %w", err)
+	}
+	defer restore()
+
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:    opts.Debug,
 		DataPath: opts.DataPath,

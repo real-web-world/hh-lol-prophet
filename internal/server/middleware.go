@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/subtle"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -36,7 +37,12 @@ func globalMiddleware(l *slog.Logger, next http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type,Authorization")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type,Authorization,X-Prophet-Token")
+			// 允许白名单页面（如 https://lol.buffge.com）访问 127.0.0.1 的
+			// HTTP/WebSocket 长连接，需通过 Chromium 的 Private Network Access 预检。
+			if r.Header.Get("Access-Control-Request-Private-Network") == "true" {
+				w.Header().Set("Access-Control-Allow-Private-Network", "true")
+			}
 		}
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
@@ -51,6 +57,27 @@ func (s *Server) activeOnly(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.backend.IsActive() {
 			commonError(w, "请检查lol客户端是否已启动")
+			return
+		}
+		next(w, r)
+	}
+}
+
+// sensitive 保护敏感接口（LCU 凭据、反代、写配置）：来自白名单 Origin 的浏览器请求
+// 已由同源策略与 globalMiddleware 拦截跨站，予以放行；其余请求（如本地脚本）必须
+// 携带访问令牌（X-Prophet-Token 请求头或 token 查询参数）。
+func (s *Server) sensitive(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" && isAllowedOrigin(origin) {
+			next(w, r)
+			return
+		}
+		token := r.Header.Get("X-Prophet-Token")
+		if token == "" {
+			token = r.URL.Query().Get("token")
+		}
+		if s.apiToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(s.apiToken)) != 1 {
+			commonError(w, "缺少或无效的访问令牌")
 			return
 		}
 		next(w, r)

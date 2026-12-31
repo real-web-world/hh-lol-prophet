@@ -6,6 +6,7 @@ package gui
 
 import (
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -28,14 +29,15 @@ var ErrUnsupported = errors.New("当前平台不支持 WebView2 GUI")
 
 // Options GUI 启动参数。
 type Options struct {
-	URL             string
-	Title           string
-	Width           uint
-	Height          uint
-	Debug           bool
-	DataPath        string
-	BootstrapperURL string
-	InstallTimeout  time.Duration
+	URL              string
+	Title            string
+	Width            uint
+	Height           uint
+	Debug            bool
+	DataPath         string
+	BootstrapperURL  string
+	InstallTimeout   time.Duration
+	BrowserArguments string // 自定义 Chromium 附加参数，留空使用 DefaultBrowserArguments
 }
 
 // withDefaults 为缺省字段填充默认值。
@@ -54,6 +56,9 @@ func (o Options) withDefaults() Options {
 	}
 	if o.InstallTimeout <= 0 {
 		o.InstallTimeout = DefaultInstallTimeout
+	}
+	if strings.TrimSpace(o.BrowserArguments) == "" {
+		o.BrowserArguments = DefaultBrowserArguments()
 	}
 	return o
 }

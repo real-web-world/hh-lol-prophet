@@ -27,13 +27,7 @@ jobs:
         run: |
           go vet ./...
           go test -race ./...
-      - name: Set up MinGW
-        uses: egor-tensin/setup-mingw@v2
-        with:
-          platform: x64
       - name: go build
-        env:
-          CC: x86_64-w64-mingw32-gcc
         run: |
           export BUILD_USER='${{github.actor}}'
           make build

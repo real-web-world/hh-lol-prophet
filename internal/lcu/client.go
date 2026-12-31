@@ -43,7 +43,9 @@ func NewClient(port int, token string) *Client {
 		httpCli: &http.Client{
 			Timeout: 30 * time.Second,
 			Transport: &http.Transport{
-				ForceAttemptHTTP2: true,
+				ForceAttemptHTTP2:   true,
+				MaxIdleConnsPerHost: 4,
+				IdleConnTimeout:     90 * time.Second,
 				// LCU 使用自签名证书
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 			},
