@@ -11,6 +11,19 @@ import (
 
 const DefaultScore = 100.0
 
+// PlayerIdentity 用于在 ParticipantIdentities 中定位目标玩家；SummonerID 与 PUUID 任一匹配即可。
+type PlayerIdentity struct {
+	SummonerID int64
+	PUUID      string
+}
+
+func (id PlayerIdentity) matches(player model.ParticipantPlayer) bool {
+	if id.SummonerID > 0 && player.SummonerId == id.SummonerID {
+		return true
+	}
+	return id.PUUID != "" && player.Puuid == id.PUUID
+}
+
 // Engine 计分引擎，自身线程安全。
 type Engine struct {
 	mu  sync.RWMutex
@@ -44,13 +57,17 @@ func (e *Engine) getConfig() config.CalcScoreConf {
 }
 
 // ScoreGame 计算单个玩家在单局中的得分。
-func (e *Engine) ScoreGame(summonerID int64, summary model.GameSummary) (float64, error) {
+func (e *Engine) ScoreGame(who PlayerIdentity, summary model.GameSummary) (float64, error) {
 	var userParticipantID int
-	for _, identity := range summary.ParticipantIdentities {
-		if identity.Player.SummonerId == summonerID {
-			userParticipantID = identity.ParticipantId
+	for _, ident := range summary.ParticipantIdentities {
+		if who.matches(ident.Player) {
+			userParticipantID = ident.ParticipantId
 			break
 		}
+	}
+	// 经典模式等模式的对局详情可能仅返回本人参与者，此时直接采用唯一参与者，并跳过依赖队友的排名/占比规则。
+	if userParticipantID == 0 && len(summary.Participants) == 1 {
+		userParticipantID = summary.Participants[0].ParticipantId
 	}
 	if userParticipantID == 0 {
 		return 0, errors.New("获取用户位置失败")
@@ -103,6 +120,7 @@ func (e *Engine) ScoreGame(summonerID int64, summary model.GameSummary) (float64
 		totalMoney:  totalMoney,
 		durationSec: summary.GameDuration,
 		isSupport:   isSupport,
+		hasTeam:     len(teammates) > 1,
 	}
 
 	s += scoreFirstBlood(ctx)

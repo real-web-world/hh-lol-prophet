@@ -3,6 +3,7 @@ package prophet
 import (
 	"testing"
 
+	"github.com/real-web-world/hh-lol-prophet/internal/config"
 	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"github.com/real-web-world/hh-lol-prophet/internal/lcu/model"
 )
@@ -20,6 +21,39 @@ func TestFilterGames(t *testing.T) {
 	}
 	if got := filterGames(nil, []int{420}, 900); len(got) != 0 {
 		t.Fatalf("空输入应返回空切片: %+v", got)
+	}
+}
+
+func TestFilterGamesDefaultQueues(t *testing.T) {
+	cfg := config.DefaultCalcScoreConf()
+	want := []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	games := []model.GameInfo{
+		{GameId: 1, QueueId: model.NormalQueueID, GameDuration: 1200},             // 匹配
+		{GameId: 2, QueueId: model.RankSoloQueueID, GameDuration: 1200},           // 单排
+		{GameId: 3, QueueId: model.RankFlexQueueID, GameDuration: 1200},           // 组排
+		{GameId: 4, QueueId: model.ARAMQueueID, GameDuration: 1200},               // 大乱斗
+		{GameId: 5, QueueId: model.CheeryQueueID, GameDuration: 1200},             // 斗魂竞技场
+		{GameId: 6, QueueId: model.ARAMMayhemQueueID, GameDuration: 1200},         // 海克斯大乱斗
+		{GameId: 7, QueueId: 2401, GameDuration: 1200},                            // 海克斯大乱斗变体
+		{GameId: 8, QueueId: 2403, GameDuration: 1200},                            // 海克斯大乱斗变体
+		{GameId: 9, QueueId: 2405, GameDuration: 1200},                            // 海克斯大乱斗变体
+		{GameId: 10, QueueId: model.ARAMMayhemClassicQueueID, GameDuration: 1200}, // 经典海斗
+		{GameId: 11, QueueId: model.ClassicQueueID, GameDuration: 1200},           // 经典模式 5v5
+		{GameId: 12, QueueId: model.ClassicJadeQueueID, GameDuration: 1200},       // 经典模式 JADE 5v5
+		{GameId: 13, QueueId: 2410, GameDuration: 1200},                           // 海克斯大乱斗锦标赛
+		{GameId: 14, QueueId: 3240, GameDuration: 1200},                           // 海克斯大乱斗自定义
+		{GameId: 15, QueueId: 4320, GameDuration: 1200},                           // 经典人机
+		{GameId: 16, QueueId: 3260, GameDuration: 1200},                           // 经典自定义
+		{GameId: 17, QueueId: model.ARAMQueueID, GameDuration: 600},               // 时长不足
+	}
+	got := filterGames(games, cfg.AllowQueueIDList, cfg.GameMinDuration)
+	if len(got) != len(want) {
+		t.Fatalf("期望保留 %d 场（匹配/排位/大乱斗/斗魂/海克斯大乱斗/经典模式），实际 %d: %+v", len(want), len(got), got)
+	}
+	for i, id := range want {
+		if got[i].GameId != id {
+			t.Fatalf("第 %d 条期望 gameId=%d，实际 %d（完整结果 %+v）", i, id, got[i].GameId, got)
+		}
 	}
 }
 

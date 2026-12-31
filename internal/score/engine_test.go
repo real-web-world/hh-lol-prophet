@@ -66,7 +66,7 @@ func TestAssistRateUsesAssists(t *testing.T) {
 	s := makeSummary(func(user *model.Participant, others []*model.Participant) {
 		user.Stats.Assists = 6
 	})
-	got, err := NewEngine(cfg).ScoreGame(testSummonerID, s)
+	got, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestKillRatePercentComparison(t *testing.T) {
 	s := makeSummary(func(user *model.Participant, others []*model.Participant) {
 		user.Stats.Kills = 6
 	})
-	got, err := NewEngine(cfg).ScoreGame(testSummonerID, s)
+	got, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestMinionsUsesFloatDivision(t *testing.T) {
 		user.Stats.TotalMinionsKilled = 140
 	})
 	s.GameDuration = 899
-	got, err := NewEngine(cfg).ScoreGame(testSummonerID, s)
+	got, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestMinionsZeroDurationNoPanic(t *testing.T) {
 	cfg := cleanConfig()
 	s := makeSummary(nil)
 	s.GameDuration = 0
-	if _, err := NewEngine(cfg).ScoreGame(testSummonerID, s); err != nil {
+	if _, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s); err != nil {
 		t.Fatalf("零时长不应报错: %v", err)
 	}
 }
@@ -130,13 +130,77 @@ func TestKDAAdjustZeroDeaths(t *testing.T) {
 		user.Stats.Assists = 1
 		others[0].Stats.Kills = 1
 	})
-	got, err := NewEngine(cfg).ScoreGame(testSummonerID, s)
+	got, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := DefaultScore + 2.6
 	if got < want-1e-9 || got > want+1e-9 {
 		t.Fatalf("微调应得 %.2f，实际 %.2f", want, got)
+	}
+}
+
+func TestScoreGameMatchesByPUUID(t *testing.T) {
+	cfg := cleanConfig()
+	cfg.AssistRate = []config.RateItemConf{
+		{Limit: 50, ScoreConf: [][2]float64{{5, 7}}},
+	}
+	s := makeSummary(func(user *model.Participant, others []*model.Participant) {
+		user.Stats.Assists = 6
+	})
+	engine := NewEngine(cfg)
+	byID, err := engine.ScoreGame(PlayerIdentity{SummonerID: testSummonerID}, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 经典模式等场景下 summonerId 可能缺失/变化，按 puuid 兜底定位
+	byPUUID, err := engine.ScoreGame(PlayerIdentity{PUUID: "puuid-1"}, s)
+	if err != nil {
+		t.Fatalf("按 puuid 定位失败: %v", err)
+	}
+	if byPUUID != byID {
+		t.Fatalf("按 puuid 计分应一致，期望 %.2f，实际 %.2f", byID, byPUUID)
+	}
+}
+
+func TestScoreGameUnknownUserWithMultipleParticipants(t *testing.T) {
+	s := makeSummary(nil)
+	if _, err := NewEngine(cleanConfig()).ScoreGame(PlayerIdentity{SummonerID: 999, PUUID: "unknown"}, s); err == nil {
+		t.Fatal("多人对局中无法定位目标玩家应返回错误")
+	}
+}
+
+func TestScoreGameSingleParticipantFallbackSkipsTeamRules(t *testing.T) {
+	cfg := cleanConfig()
+	cfg.JoinTeamRateRank = [4]float64{10, 5, 5, 10}
+	cfg.GoldEarnedRank = [4]float64{10, 5, 5, 10}
+	cfg.HurtRank = [2]float64{10, 5}
+	cfg.Money2hurtRateRank = [2]float64{10, 5}
+	cfg.VisionScoreRank = [2]float64{10, 5}
+	cfg.KillRate = []config.RateItemConf{{Limit: 50, ScoreConf: [][2]float64{{0, 10}}}}
+	cfg.HurtRate = []config.RateItemConf{{Limit: 40, ScoreConf: [][2]float64{{0, 10}}}}
+	cfg.AssistRate = []config.RateItemConf{{Limit: 50, ScoreConf: [][2]float64{{0, 10}}}}
+
+	// 仅返回本人参与者且无身份信息：应按唯一参与者计分，但不触发依赖队友的排名/占比加分
+	s := model.GameSummary{
+		GameDuration: 900,
+		Participants: []model.Participant{{
+			ParticipantId: 1,
+			TeamId:        model.TeamIDBlue,
+			Stats: model.ParticipantStats{
+				Kills:                       1,
+				GoldEarned:                  500,
+				TotalDamageDealtToChampions: 1000,
+				VisionScore:                 5,
+			},
+		}},
+	}
+	got, err := NewEngine(cfg).ScoreGame(PlayerIdentity{SummonerID: 42, PUUID: "missing"}, s)
+	if err != nil {
+		t.Fatalf("仅本人参与者应可计分: %v", err)
+	}
+	if got != DefaultScore {
+		t.Fatalf("单参与者不应获得队内排名/占比加分，期望 %.2f，实际 %.2f", DefaultScore, got)
 	}
 }
 

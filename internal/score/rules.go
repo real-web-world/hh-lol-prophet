@@ -15,11 +15,12 @@ type gameContext struct {
 	totalMoney  int
 	durationSec int
 	isSupport   bool
+	hasTeam     bool
 }
 
-// joinRate 参团率 (K+A)/团队总击杀；总击杀为 0 时返回 1。
+// joinRate 参团率 (K+A)/团队总击杀；无队友数据或总击杀为 0 时返回 1。
 func (c gameContext) joinRate() float64 {
-	if c.totalKill <= 0 {
+	if !c.hasTeam || c.totalKill <= 0 {
 		return 1
 	}
 	return float64(c.user.Stats.Kills+c.user.Stats.Assists) / float64(c.totalKill)
@@ -60,6 +61,9 @@ func scoreMultiKill(c gameContext) float64 {
 }
 
 func scoreRankRules(c gameContext) float64 {
+	if !c.hasTeam {
+		return 0 // 仅返回本人参与者时无法计算队内排名
+	}
 	var total float64
 	st := c.user.Stats
 
@@ -157,6 +161,9 @@ func scoreMinions(c gameContext) float64 {
 // scoreRateRules 击杀占比 / 伤害占比 / 助攻占比规则。
 // 原实现将占比(0~1)与百分比阈值(50/40)直接比较导致规则永不生效，这里统一按百分比比较。
 func scoreRateRules(c gameContext) float64 {
+	if !c.hasTeam {
+		return 0 // 仅返回本人参与者时占比恒为 100%，不参与评分
+	}
 	var total float64
 	st := c.user.Stats
 

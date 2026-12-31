@@ -52,6 +52,16 @@ const (
 	ARAMQueueID     GameQueueID = 450
 	URFQueueID      GameQueueID = 900
 	CheeryQueueID   GameQueueID = 1700
+	// 海克斯大乱斗（ARAM: Mayhem）匹配队列 ID，来源 CommunityDragon queues.json（kARAM）。
+	// 2400/2401/2403/2405 为 PvP 海克斯大乱斗变体，2450 为经典海斗（ARAM: Mayhem Classic-ish），默认均计入；
+	// 2410 为海克斯大乱斗锦标赛，3240/3270/3280 为自定义，默认不计入评分。
+	ARAMMayhemQueueID        GameQueueID = 2400
+	ARAMMayhemClassicQueueID GameQueueID = 2450
+	// 经典模式（League Classic）5v5 队列 ID（默认计入评分）：
+	// 4300 = 5v5 Jade / 5v5 Classic，4310 = Classic 5v5（JADE）；
+	// 4320 为经典模式人机（Co-op vs. AI），3260/3262 为经典模式自定义，均默认不计入。
+	ClassicQueueID     GameQueueID = 4300
+	ClassicJadeQueueID GameQueueID = 4310
 )
 
 // 队伍 ID。

@@ -41,9 +41,11 @@ type CalcScoreConf struct {
 // DefaultCalcScoreConf 返回默认计分规则（深拷贝）。
 func DefaultCalcScoreConf() CalcScoreConf {
 	return CalcScoreConf{
-		Enabled:            true,
-		GameMinDuration:    900,
-		AllowQueueIDList:   []int{430, 420, 450, 440, 1700},
+		Enabled:         true,
+		GameMinDuration: 900,
+		// 匹配/排位/大乱斗/斗魂竞技场 + 经典模式 5v5（4300/4310）+ 海克斯大乱斗（2400/2401/2403/2405，含经典海斗 2450）。
+		// 海克斯大乱斗锦标赛（2410）与自定义（3240/3270/3280）、经典人机/自定义不在此列。
+		AllowQueueIDList:   []int{430, 420, 450, 440, 1700, 4300, 4310, 2400, 2401, 2403, 2405, 2450},
 		FirstBlood:         [2]float64{10, 5},
 		PentaKills:         [1]float64{20},
 		QuadraKills:        [1]float64{10},

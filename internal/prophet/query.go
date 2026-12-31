@@ -64,7 +64,10 @@ func (p *Prophet) GetUserScore(ctx context.Context, summoner model.Summoner) (*U
 				p.l.Debug("获取对局详情失败", slog.Int64("gameID", info.GameId), slog.Any("err", err))
 				return nil // 单局失败不阻断整体
 			}
-			val, err := engine.ScoreGame(summoner.SummonerId, *summary)
+			val, err := engine.ScoreGame(score.PlayerIdentity{
+				SummonerID: summoner.SummonerId,
+				PUUID:      summoner.Puuid,
+			}, *summary)
 			if err != nil {
 				p.l.Debug("计算单局得分失败", slog.Int64("gameID", info.GameId), slog.Any("err", err))
 				return nil
