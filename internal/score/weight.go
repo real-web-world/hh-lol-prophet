@@ -20,7 +20,7 @@ func Aggregate(scores []float64, createdAt []time.Time, now time.Time) float64 {
 		recentSum, olderSum     float64
 		recentCount, olderCount int
 	)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if now.Before(createdAt[i].Add(recentWindow)) {
 			recentSum += scores[i]
 			recentCount++

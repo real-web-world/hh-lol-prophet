@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+
+	"uuid"
 )
 
 var (
@@ -18,9 +20,11 @@ func isAllowedOrigin(origin string) bool {
 // globalMiddleware 处理 panic 恢复与 CORS 白名单。
 func globalMiddleware(l *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqID := uuid.NewV7().String()
+		w.Header().Set("X-Request-ID", reqID)
 		defer func() {
 			if err := recover(); err != nil {
-				l.Error("HTTP panic", slog.Any("err", err))
+				l.Error("HTTP panic", slog.String("requestID", reqID), slog.Any("err", err))
 				commonError(w, "服务器错误")
 			}
 		}()

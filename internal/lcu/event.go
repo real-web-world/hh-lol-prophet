@@ -4,8 +4,8 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"net/http"
 	"net/url"
 
@@ -14,8 +14,8 @@ import (
 
 // Event LCU WebSocket 事件。
 type Event struct {
-	URI  string          `json:"uri"`
-	Data json.RawMessage `json:"data"`
+	URI  string    `json:"uri"`
+	Data jsonx.Raw `json:"data"`
 }
 
 // EventClient LCU 事件订阅客户端。
@@ -90,19 +90,19 @@ func (e *EventClient) ReadEvent(ctx context.Context) (Event, error) {
 
 // parseEvent 健壮解析 LCU 事件帧，兼容 [8,"OnJsonApiEvent",{...}] 及空白字符。
 func parseEvent(message []byte) (Event, error) {
-	var frame []json.RawMessage
-	if err := json.Unmarshal(message, &frame); err != nil {
+	var frame []jsonx.Raw
+	if err := jsonx.Unmarshal(message, &frame); err != nil {
 		return Event{}, err
 	}
 	if len(frame) < 3 {
 		return Event{}, nil // 订阅确认等控制帧
 	}
 	var eventType string
-	if err := json.Unmarshal(frame[1], &eventType); err != nil || eventType != "OnJsonApiEvent" {
+	if err := jsonx.Unmarshal(frame[1], &eventType); err != nil || eventType != "OnJsonApiEvent" {
 		return Event{}, nil
 	}
 	var ev Event
-	if err := json.Unmarshal(frame[2], &ev); err != nil {
+	if err := jsonx.Unmarshal(frame[2], &ev); err != nil {
 		return Event{}, err
 	}
 	return ev, nil

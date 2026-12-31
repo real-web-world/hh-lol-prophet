@@ -213,7 +213,7 @@ type ChampSelectSessionInfo struct {
 
 // GameFlowSessionTeamUser 游戏会话成员。
 type GameFlowSessionTeamUser struct {
-	SummonerId   float64 `json:"summonerId,omitempty"`
+	SummonerId   float64 `json:"summonerId,omitzero"`
 	SummonerName string  `json:"summonerName"`
 	Puuid        string  `json:"puuid,omitempty"`
 }

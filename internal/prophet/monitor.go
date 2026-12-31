@@ -2,8 +2,8 @@ package prophet
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"log/slog"
 	"time"
 
@@ -64,12 +64,12 @@ func (p *Prophet) connectAndWatch(ctx context.Context) error {
 		switch ev.URI {
 		case evtGameFlowChanged:
 			var phase model.GameFlow
-			if err := json.Unmarshal(ev.Data, &phase); err == nil {
+			if err := jsonx.Unmarshal(ev.Data, &phase); err == nil {
 				p.onGameFlowUpdate(ctx, phase)
 			}
 		case evtChampSelectEvent:
 			var session model.ChampSelectSessionInfo
-			if err := json.Unmarshal(ev.Data, &session); err != nil {
+			if err := jsonx.Unmarshal(ev.Data, &session); err != nil {
 				continue
 			}
 			go func() {

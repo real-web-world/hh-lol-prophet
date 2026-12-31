@@ -1,5 +1,7 @@
 package config
 
+import "maps"
+
 // RateItemConf 占比分档：[Limit 为占比下限(百分比)，ScoreConf 为 [击杀/助攻阈值, 加分]]。
 type RateItemConf struct {
 	Limit     float64      `json:"limit"`
@@ -96,9 +98,7 @@ func (c CalcScoreConf) Clone() CalcScoreConf {
 	out.AssistRate = cloneRateItems(c.AssistRate)
 	if c.StrReplaceMap != nil {
 		out.StrReplaceMap = make(map[string]string, len(c.StrReplaceMap))
-		for k, v := range c.StrReplaceMap {
-			out.StrReplaceMap[k] = v
-		}
+		maps.Copy(out.StrReplaceMap, c.StrReplaceMap)
 	}
 	return out
 }

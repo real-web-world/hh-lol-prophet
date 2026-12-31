@@ -1,8 +1,8 @@
 package server
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"net/http"
 )
 
@@ -16,7 +16,7 @@ type Response struct {
 func writeJSON(w http.ResponseWriter, code int, resp Response) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(resp)
+	_ = jsonx.MarshalWrite(w, resp)
 }
 
 func commonData(w http.ResponseWriter, data any) {

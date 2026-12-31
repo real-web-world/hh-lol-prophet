@@ -11,7 +11,7 @@ func NewReverseProxy(client *Client) (*httputil.ReverseProxy, error) {
 	if err != nil {
 		return nil, err
 	}
-	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy := httputil.NewSingleHostReverseProxy(target.Clone())
 	proxy.Transport = client.HTTPClient().Transport
 	proxy.Rewrite = func(preq *httputil.ProxyRequest) {
 		preq.Out.URL.Scheme = "https"

@@ -10,7 +10,7 @@ import (
 func CompareVersion(v1, v2 string) int {
 	a := parseVersion(v1)
 	b := parseVersion(v2)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if a[i] > b[i] {
 			return 1
 		}

@@ -2,8 +2,8 @@ package lcu
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"net/url"
 	"strconv"
 	"strings"
@@ -30,7 +30,7 @@ func (c *Client) GetSummonerProfile(ctx context.Context) (*model.SummonerProfile
 		return nil, err
 	}
 	data := &model.SummonerProfileData{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {
@@ -51,7 +51,7 @@ func (c *Client) ListGamesByPUUID(ctx context.Context, puuid string, begin, limi
 		return nil, err
 	}
 	data := &model.GameListResp{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {
@@ -70,7 +70,7 @@ func (c *Client) QueryGameSummary(ctx context.Context, gameID int64) (*model.Gam
 		return nil, err
 	}
 	data := &model.GameSummary{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {
@@ -86,7 +86,7 @@ func (c *Client) GetCurrConversationID(ctx context.Context) (string, error) {
 		return "", err
 	}
 	list := make([]model.Conversation, 0, 4)
-	if err := json.Unmarshal(bts, &list); err != nil {
+	if err := jsonx.Unmarshal(bts, &list); err != nil {
 		return "", err
 	}
 	for _, conv := range list {
@@ -105,7 +105,7 @@ func (c *Client) ListConversationMsg(ctx context.Context, conversationID string)
 		return nil, err
 	}
 	list := make([]model.ConversationMsg, 0, 10)
-	if err := json.Unmarshal(bts, &list); err != nil {
+	if err := jsonx.Unmarshal(bts, &list); err != nil {
 		return nil, err
 	}
 	return list, nil
@@ -134,7 +134,7 @@ func (c *Client) ListSummoner(ctx context.Context, summonerIDList []int64) ([]mo
 	}
 	if len(bts) > 0 && bts[0] == '[' {
 		list := make([]model.Summoner, 0, len(summonerIDList))
-		if err := json.Unmarshal(bts, &list); err != nil {
+		if err := jsonx.Unmarshal(bts, &list); err != nil {
 			return nil, err
 		}
 		return list, nil
@@ -152,7 +152,7 @@ func (c *Client) QuerySummonerByName(ctx context.Context, name string) (*model.S
 		return nil, err
 	}
 	data := &model.Summoner{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {
@@ -174,7 +174,7 @@ func (c *Client) GetChampSelectSession(ctx context.Context) (*model.ChampSelectS
 		return nil, err
 	}
 	data := &model.ChampSelectSessionInfo{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {
@@ -227,7 +227,7 @@ func (c *Client) QueryGameFlowSession(ctx context.Context) (*model.GameFlowSessi
 		return nil, err
 	}
 	data := &model.GameFlowSession{}
-	if err := json.Unmarshal(bts, data); err != nil {
+	if err := jsonx.Unmarshal(bts, data); err != nil {
 		return nil, err
 	}
 	if err := checkCommonResp(bts); err != nil {

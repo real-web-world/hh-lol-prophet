@@ -33,7 +33,7 @@ func (p *Prophet) championSelectStart(ctx context.Context) {
 		conversationID string
 		summonerIDList []int64
 	)
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		if !sleepCtx(ctx, time.Second) {
 			return
 		}

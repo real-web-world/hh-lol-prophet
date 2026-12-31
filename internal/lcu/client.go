@@ -6,12 +6,12 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
 
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"github.com/real-web-world/hh-lol-prophet/internal/lcu/model"
 )
 
@@ -66,7 +66,7 @@ func (c *Client) HTTPClient() *http.Client { return c.httpCli }
 func (c *Client) req(ctx context.Context, method, path string, data any) ([]byte, error) {
 	var body io.Reader
 	if data != nil {
-		bts, err := json.Marshal(data)
+		bts, err := jsonx.Marshal(data)
 		if err != nil {
 			return nil, err
 		}
@@ -97,7 +97,7 @@ func (c *Client) req(ctx context.Context, method, path string, data any) ([]byte
 
 func checkCommonResp(bts []byte) error {
 	resp := &model.CommonResp{}
-	if err := json.Unmarshal(bts, resp); err != nil {
+	if err := jsonx.Unmarshal(bts, resp); err != nil {
 		return err
 	}
 	if resp.ErrorCode != "" {

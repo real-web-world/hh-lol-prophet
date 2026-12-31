@@ -2,7 +2,7 @@
 package server
 
 import (
-	"encoding/json"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"io"
 	"log/slog"
 	"net/http"
@@ -29,12 +29,13 @@ func New(cfg config.Config, backend Backend, l *slog.Logger) *Server {
 	mux := http.NewServeMux()
 	s.registerRoutes(mux)
 	s.httpServer = &http.Server{
-		Addr:           cfg.App.HttpServer.Addr,
-		Handler:        globalMiddleware(l, mux),
-		ReadTimeout:    10 * time.Second,
-		WriteTimeout:   60 * time.Second,
-		IdleTimeout:    120 * time.Second,
-		MaxHeaderBytes: 16 * 1024,
+		Addr:                cfg.App.HttpServer.Addr,
+		Handler:             globalMiddleware(l, mux),
+		ReadTimeout:         10 * time.Second,
+		WriteTimeout:        60 * time.Second,
+		IdleTimeout:         120 * time.Second,
+		MaxHeaderBytes:      16 * 1024,
+		MaxHeaderValueCount: http.DefaultMaxHeaderValueCount,
 	}
 	return s
 }
@@ -85,7 +86,7 @@ func (s *Server) updateClientConf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req config.UpdateClientUserConfReq
-	if err := json.Unmarshal(body, &req); err != nil {
+	if err := jsonx.Unmarshal(body, &req); err != nil {
 		commonError(w, "请求格式错误")
 		return
 	}
@@ -108,7 +109,7 @@ func (s *Server) queryHorse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(body) > 0 {
-		if err := json.Unmarshal(body, &req); err != nil {
+		if err := jsonx.Unmarshal(body, &req); err != nil {
 			commonError(w, "请求格式错误")
 			return
 		}

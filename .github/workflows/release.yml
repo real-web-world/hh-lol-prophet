@@ -15,9 +15,18 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+      - name: Set up Go 1.27
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
       - name: install go deps
         run: |
           go mod tidy
+      - name: vet and test
+        run: |
+          go vet ./...
+          go test -race ./...
       - name: Set up MinGW
         uses: egor-tensin/setup-mingw@v2
         with:
@@ -107,7 +116,7 @@ jobs:
           msgtype: markdown
           title: " hh-lol-prophet 成功"
           text: |
-            **<font color=#54aeff size=4>az-blog 构建成功</font>**
+            **<font color=#54aeff size=4>hh-lol-prophet 构建成功</font>**
 
             **<font size=4>commitMsg: ${{ github.event.head_commit.message }}</font>**
       - uses: buffge/dingtalk-action@34743c736212579f8ff99d2dca75879b56371796
@@ -119,6 +128,6 @@ jobs:
           msgtype: markdown
           title: "hh-lol-prophet 失败"
           text: |
-            **<font color=#cf222e size=4>az-blog 构建失败</font>**
+            **<font color=#cf222e size=4>hh-lol-prophet 构建失败</font>**
 
             **<font size=4>commitMsg: ${{ github.event.head_commit.message }}</font>**

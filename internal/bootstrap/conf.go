@@ -1,8 +1,8 @@
 package bootstrap
 
 import (
-	"encoding/json"
 	"fmt"
+	"github.com/real-web-world/hh-lol-prophet/internal/jsonx"
 	"io"
 	"os"
 	"path/filepath"
@@ -36,7 +36,7 @@ func SaveClientConf(cfg config.ClientUserConf) error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	bts, err := json.MarshalIndent(cfg, "", "  ")
+	bts, err := jsonx.MarshalIndent(cfg, "  ")
 	if err != nil {
 		return err
 	}
@@ -56,5 +56,5 @@ func loadJSON(path string, dst any) error {
 	if len(bts) == 0 {
 		return nil
 	}
-	return json.Unmarshal(bts, dst)
+	return jsonx.Unmarshal(bts, dst)
 }

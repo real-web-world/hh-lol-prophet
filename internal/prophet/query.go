@@ -55,13 +55,11 @@ func (p *Prophet) GetUserScore(ctx context.Context, summoner model.Summoner) (*U
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(5) // 限制并发，降低 LCU 压力
 	for i, info := range games {
+		retrier := bdk.Retrier{Delay: 50 * time.Millisecond, Attempts: 3, Jitter: true}
 		g.Go(func() error {
-			var summary *model.GameSummary
-			err := bdk.RetryCtx(gctx, func() error {
-				var e error
-				summary, e = client.QueryGameSummary(gctx, info.GameId)
-				return e
-			}, 50*time.Millisecond, 3)
+			summary, err := retrier.DoCtx(gctx, func() (*model.GameSummary, error) {
+				return client.QueryGameSummary(gctx, info.GameId)
+			})
 			if err != nil {
 				p.l.Debug("获取对局详情失败", slog.Int64("gameID", info.GameId), slog.Any("err", err))
 				return nil // 单局失败不阻断整体
