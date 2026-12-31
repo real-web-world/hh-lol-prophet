@@ -18,7 +18,12 @@ func DefaultAppConfig() AppConfig {
 		AdaptChatWebsiteTitle: "lol.buffge点康姆",
 		ProjectUrl:            "github.com/real-web-world/hh-lol-prophet",
 		WebView: WebViewConf{
-			IndexUrl: "https://lol.buffge.com/dev/client",
+			IndexUrl:          "https://lol.buffge.com/dev/client",
+			Title:             "lol对局先知",
+			Width:             1100,
+			Height:            760,
+			EnableGUI:         true,
+			InstallTimeoutSec: 300,
 		},
 	}
 }

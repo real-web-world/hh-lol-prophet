@@ -31,9 +31,17 @@ type HttpServerConf struct {
 	Addr string `json:"addr"`
 }
 
-// WebViewConf 前端页面地址配置。
+// WebViewConf 前端页面与 Windows 桌面 GUI 配置。
 type WebViewConf struct {
-	IndexUrl string `json:"indexUrl"`
+	IndexUrl  string `json:"indexUrl"`
+	Title     string `json:"title"`
+	Width     uint   `json:"width"`
+	Height    uint   `json:"height"`
+	Debug     bool   `json:"debug"`
+	EnableGUI bool   `json:"enableGUI"`
+	// BootstrapperURL 留空时使用 gui 内置的官方 WebView2 引导程序地址。
+	BootstrapperURL   string `json:"bootstrapperURL"`
+	InstallTimeoutSec int    `json:"installTimeoutSec"`
 }
 
 // LogConf 日志配置。

@@ -46,6 +46,16 @@ func TestClientUserConfValidate(t *testing.T) {
 	}
 }
 
+func TestWebViewDefaults(t *testing.T) {
+	wv := DefaultConfig().App.WebView
+	if !wv.EnableGUI || wv.IndexUrl == "" || wv.Title == "" || wv.Width == 0 || wv.Height == 0 {
+		t.Fatal("WebView GUI 默认配置不完整")
+	}
+	if !*DefaultClientUserConf().ShouldAutoOpenBrowser {
+		t.Fatal("默认应自动打开界面")
+	}
+}
+
 func TestMode(t *testing.T) {
 	if !ModeDebug.IsDebug() || !ModeProd.IsProd() {
 		t.Fatal("模式判断错误")

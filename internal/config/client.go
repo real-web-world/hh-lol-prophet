@@ -32,7 +32,8 @@ type UpdateClientUserConfReq struct {
 
 // DefaultClientUserConf 返回默认用户配置（深拷贝语义）。
 func DefaultClientUserConf() ClientUserConf {
-	autoOpen := false
+	// 默认自动打开界面：Windows 下为 WebView2 窗口，其它平台降级为浏览器。
+	autoOpen := true
 	return ClientUserConf{
 		AutoAcceptGame:                 false,
 		AutoPickChampID:                0,
