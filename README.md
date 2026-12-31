@@ -1,4 +1,5 @@
 # lol 对局先知
+
 qq 群: 102158075
 
 网站: [https://lol.buffge.com](https://lol.buffge.com)
@@ -6,46 +7,57 @@ qq 群: 102158075
 [下载地址](https://lol.buffge.com)
 
 ### 程序逻辑
-   - 监控lol client
-     - 存在   -> 开始监听游戏事件
-     - 不存在 -> 关闭游戏事件监视器 
-### 游戏事件监听器
-   - 监听lol事件
-   - 如果进入英雄选择阶段 则进入分析程序
-
-### 分析程序:
-- 获取队伍所有用户信息
-  - 查询每个用户最近20局战绩并计算得分
-- 根据所有用户的分数判断小代上等马中等马下等马
-- 发送到选人界面
+- 监控 LCU 客户端
+  - 存在   -> 订阅游戏事件
+  - 不存在 -> 自动重连
+- 进入英雄选择阶段 -> 分析队伍成员最近战绩并计算得分
+- 根据得分判定马匹等级 -> 发送到选人界面 / 复制到剪贴板
 
 ## 特性
-- 自动更新
+- 自动更新（原子替换 + 回滚）
 - 自动接受对局
-- 自动ban pick
+- 自动 Ban / Pick
 - 查询用户马匹信息
+- 敌方队伍分析（进入对局后）
 
-## lcu代理模式
+## LCU 代理模式
 
-http://localhost:4396/v1/lcu/proxy 为lcu代理接口 可调用所有接口也可连接lcu wss,
+`http://127.0.0.1:4396/v1/lcu/proxy/{path...}` 为 LCU 反向代理，可调用 LCU 接口。
+默认只监听本机，且仅允许来自 `*.buffge.com` 与 `localhost` 的跨域请求。
 
-前端用户可直接在网页开发业务功能,可玩性极高
+## 项目结构（分层解耦）
+
+依赖方向单向无环：`config` / `bdk` → `platform` / `lcu` / `score` → `prophet` → `server` → `app` → `bootstrap` → `cmd`
+
+| 目录 | 职责 |
+|---|---|
+| `cmd/hh-lol-prophet` | 程序入口、命令行参数、更新/清理标记 |
+| `internal/bootstrap` | 依赖注入组装、配置加载与持久化 |
+| `internal/app` | 应用生命周期编排与优雅关闭 |
+| `internal/server` | HTTP 路由、中间件、统一响应；通过 `Backend` 接口与业务解耦 |
+| `internal/prophet` | 业务编排：LCU 监控、选人分析、自动 Ban/Pick、消息推送 |
+| `internal/score` | 纯计分引擎（无 IO、无全局状态、可单测） |
+| `internal/lcu` | LCU HTTP/WS/反向代理客户端与数据模型 |
+| `internal/platform` | 平台适配（进程命令行、剪贴板、浏览器、原子替换） |
+| `internal/update` | 版本检测与自更新 |
+| `internal/third/buffapi` | 外部 buff API 客户端 |
+| `internal/config` | 配置模型、默认值与校验 |
+| `internal/bdk` | 通用纯函数工具 |
+
+## 开发
+
+```bash
+make test          # 竞态单元测试
+make vet           # 静态检查
+make build         # 构建 Windows 可执行文件
+make build-linux   # 构建 Linux 可执行文件
+make lint          # golangci-lint
+```
+
+非 Windows 平台调试时，通过环境变量 `LCU_PORT` 与 `LCU_TOKEN` 指向 LCU 代理服务，避免在源码中硬编码凭证。
 
 ## [计分规则](./计分方式.md)
 
-## 开发计划
-- 优化算法
-  - 根据对位数据差 计分
-  - 对特定位置 计算特定指标 如 对打野计算参团率 如低于50% 扣分
-  - 服务端
-    -上报计算数据 每一局 每个人kda 实际得分
-  - gui
-    - 有gui后考虑加上有趣的功能
-    
-- 优化lol.buffge.com网站
-- 配置:
-   - 遇到特定用户 发送特定消息 比如 "遇霸不秒退,十五两行累" "西内!" "小心家猪野猪"
-  
 ## Code signing policy
 - Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
 - Team roles and their members
@@ -65,6 +77,4 @@ http://localhost:4396/v1/lcu/proxy 为lcu代理接口 可调用所有接口也�
 
 `hh-lol-prophet` 项目一直以来都是在 JetBrains 公司旗下的 GoLand 集成开发环境中进行开发，基于 **free JetBrains Open Source license(s)** 正版免费授权，在此表达我的谢意。
 
-<a href="https://www.jetbrains.com/?from=hh-lol-prophet" target="_blank"><img src="https://raw.githubusercontent.com/panjf2000/illustrations/master/jetbrains/jetbrains-variant-4.png" width="250" align="middle"/></a>  
-
-
+<a href="https://www.jetbrains.com/?from=hh-lol-prophet"><img src="https://raw.githubusercontent.com/panjf2000/illustrations/master/jetbrains/jetbrains-variant-4.png" width="250" align="middle"/></a>
